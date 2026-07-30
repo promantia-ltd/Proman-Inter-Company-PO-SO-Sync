@@ -55,6 +55,8 @@ def export_purchase_order_to_v15(po_name):
             "delivery_date": (
                 doc.schedule_date.strftime("%Y-%m-%d") if doc.schedule_date else None
             ),
+            "shipping_address_name": doc.shipping_address,
+            "shipping_address": doc.shipping_address_display,
         }
 
         response = requests.post(
@@ -261,6 +263,8 @@ def export_amended_purchase_order_to_v15(po_name):
             "delivery_date": (
                 doc.schedule_date.strftime("%Y-%m-%d") if doc.schedule_date else None
             ),
+            "shipping_address_name": doc.shipping_address,
+            "shipping_address": doc.shipping_address_display,
         }
 
         response = requests.post(
