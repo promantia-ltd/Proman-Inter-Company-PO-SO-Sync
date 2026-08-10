@@ -4,6 +4,28 @@ from frappe.utils import formatdate
 import json
 
 
+def _extract_remote_error(response):
+    try:
+        response_data = response.json()
+    except json.JSONDecodeError:
+        return response.text or "Unknown error occurred"
+
+    message = response_data.get("message")
+    if isinstance(message, dict):
+        return (
+            message.get("error")
+            or message.get("message")
+            or response_data.get("exception")
+            or response.text
+            or "Unknown error occurred"
+        )
+
+    if message:
+        return str(message)
+
+    return response_data.get("exception") or response.text or "Unknown error occurred"
+
+
 @frappe.whitelist()
 def export_purchase_order_to_v15(po_name):
     try:
@@ -68,7 +90,13 @@ def export_purchase_order_to_v15(po_name):
         if response.status_code == 200:
             try:
                 response_data = response.json()
-                sales_order_id = response_data.get("message", {}).get("sales_order_id")
+                response_message = response_data.get("message", {})
+                if isinstance(response_message, dict) and response_message.get("error"):
+                    return {"status": "error", "message": response_message.get("error")}
+
+                sales_order_id = response_message.get("sales_order_id") if isinstance(response_message, dict) else None
+                if not sales_order_id:
+                    return {"status": "error", "message": _extract_remote_error(response)}
 
                 frappe.db.set_value(
                     "Purchase Order", po_name, "so_name", sales_order_id
@@ -90,13 +118,7 @@ def export_purchase_order_to_v15(po_name):
                 }
 
         else:
-            try:
-                error_response = response.json()
-                error_message = error_response.get("message", {}).get(
-                    "error", "Unknown error occurred"
-                )
-            except json.JSONDecodeError:
-                error_message = response.text
+            error_message = _extract_remote_error(response)
 
             error_msg = f"Failed to create SO for the PO {po_name}: {error_message}"
             frappe.log_error(title="SO Creation Error", message=error_msg)
