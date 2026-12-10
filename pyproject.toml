@@ -3,4 +3,4 @@ requires = ["setuptools>=40.8.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.bench.frappe-dependencies]
-frappe = ">=14.0.0,<17.0.0"
+frappe = ">=13.0.0,<17.0.0"
